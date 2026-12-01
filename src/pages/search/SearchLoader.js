@@ -9,6 +9,13 @@ import "../../css/Typography.scss";
 
 let nextTokens = [];
 
+// Paths that act as aliases for a pre-filtered search. When one of these
+// paths is visited without the given param in the query string, the default
+// value is applied (e.g. /collections behaves like /search?category=collection).
+const ALIAS_DEFAULT_PARAMS = {
+  "/collections": { category: "collection" }
+};
+
 class SearchLoader extends Component {
   constructor(props) {
     super(props);
@@ -125,6 +132,13 @@ class SearchLoader extends Component {
 
   getParams(location) {
     const searchParams = new URLSearchParams(location.search);
+    const aliasDefaults =
+      ALIAS_DEFAULT_PARAMS[location.pathname.replace(/\/+$/, "")] || {};
+    for (const [key, val] of Object.entries(aliasDefaults)) {
+      if (!searchParams.get(key)) {
+        searchParams.set(key, val);
+      }
+    }
     let restQuery = {};
     const otherKeys = ["field", "q", "view"];
     for (let pair of searchParams.entries()) {
