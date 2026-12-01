@@ -1,6 +1,6 @@
 import React, { Component } from "react";
 import { Storage } from "aws-amplify";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import {
   ThemeProvider,
   StyledEngineProvider,
@@ -21,7 +21,6 @@ import FeedbackPage from "./pages/FeedbackPage";
 import SiteAdmin from "./pages/admin/SiteAdmin";
 import PodcastDeposit from "./pages/admin/PodcastDeposit";
 
-import { BrowseCollections } from "./pages/collections/BrowseCollections";
 import { CollectionsShowPage } from "./pages/collections/CollectionsShowPage";
 
 import SearchLoader from "./pages/search/SearchLoader";
@@ -148,10 +147,7 @@ class App extends Component {
                     path="/collections"
                     exact
                     element={
-                      <BrowseCollections
-                        scrollUp={this.setPaginationClick.bind(this)}
-                        site={this.state.site}
-                      />
+                      <Navigate to="/search?category=collection" replace />
                     }
                   />
                   <Route
