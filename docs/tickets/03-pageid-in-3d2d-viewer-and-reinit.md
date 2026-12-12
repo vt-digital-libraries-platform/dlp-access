@@ -10,6 +10,8 @@
 
 **Status:** ready-for-agent
 
+**Progress from 02:** `MiradorViewer` is shared, so `3d_2diiif` records already honour `?pageID` on first mount. A pending pre-fetch is already discarded when a re-init (`componentDidUpdate`) or unmount happens first (`initGeneration` counter). What remains: re-resolving the requested page on re-init, which `componentDidUpdate` currently does without `canvasId`.
+
 - [ ] A `3d_2diiif` record with `?pageID=2` shows the second canvas when the 2D view is displayed
 - [ ] Toggling between 3D and 2D keeps the requested page
 - [ ] Navigating between records (manifest URL change) does not apply a canvas from the previous record's manifest

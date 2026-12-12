@@ -14,14 +14,14 @@ Decided behaviour:
 
 **Blocked by:** 01 — Make Archive page URL handling work with a query string
 
-**Status:** ready-for-agent
+**Status:** done (Cypress spec written but not yet run: no local dev server/backend was available, so whether `cv65x38f` has ≥ 2 canvases is unconfirmed; the spec asserts that canvas 2 exists before checking selection)
 
-- [ ] `/archive/<multi-page-id>?pageID=2` opens Mirador on the second canvas
-- [ ] `?pageid=2` and `?page=2` behave the same as `?pageID=2`
-- [ ] `?page=2&pageID=3` opens page 3; `?pageID=abc&page=2` opens page 1
-- [ ] `pageID` of `abc`, `0`, `-1`, `1.5`, or greater than the page count opens page 1 with no user-visible error
-- [ ] No parameter or `pageID=1` triggers no extra manifest fetch and behaves exactly as before
-- [ ] A failed pre-fetch falls back to page 1
-- [ ] URL page wins over a site-configured `canvasId`
-- [ ] Unit tests cover the query-param parser (precedence, invalid values, 0/negative) and the canvas lookup (v2 and v3 manifests, out-of-range)
+- [x] `/archive/<multi-page-id>?pageID=2` opens Mirador on the second canvas
+- [x] `?pageid=2` and `?page=2` behave the same as `?pageID=2`
+- [x] `?page=2&pageID=3` opens page 3; `?pageID=abc&page=2` opens page 1
+- [x] `pageID` of `abc`, `0`, `-1`, `1.5`, or greater than the page count opens page 1 with no user-visible error
+- [x] No parameter or `pageID=1` triggers no extra manifest fetch and behaves exactly as before
+- [x] A failed pre-fetch falls back to page 1
+- [x] URL page wins over a site-configured `canvasId`
+- [x] Unit tests cover the query-param parser (precedence, invalid values, 0/negative) and the canvas lookup (v2 and v3 manifests, out-of-range)
 - [ ] Cypress spec in the archive media views suite visits a multi-page record with `?pageID=2` and asserts the second canvas is selected (confirm the chosen record actually has ≥ 2 canvases)

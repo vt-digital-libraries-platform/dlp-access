@@ -68,17 +68,18 @@ class MiradorViewer extends Component {
       this.props.item.manifest_url !== prevProps.item.manifest_url ||
       this.props.hidden !== prevProps.hidden
     ) {
+      this.initGeneration += 1;
       Mirador.viewer(this.miradorConfig());
     }
   }
 
   componentDidMount() {
-    this.unmounted = false;
+    this.initGeneration = 0;
     this.initWithRequestedPage();
   }
 
   componentWillUnmount() {
-    this.unmounted = true;
+    this.initGeneration += 1;
   }
 
   // Open Mirador on the page requested by ?pageID=N (aliases pageid, page).
@@ -86,22 +87,28 @@ class MiradorViewer extends Component {
   // flashes; any failure falls back to opening on page 1.
   async initWithRequestedPage() {
     const page = parseRequestedPage(window.location.search);
-    if (page < 2) {
-      Mirador.viewer(this.miradorConfig());
-      return;
-    }
     let canvasId = null;
+    if (page >= 2) {
+      const generation = this.initGeneration;
+      canvasId = await this.fetchCanvasIdForPage(page);
+      // A newer init or an unmount happened while fetching: drop the result.
+      if (generation !== this.initGeneration) return;
+    }
+    Mirador.viewer(this.miradorConfig(canvasId));
+  }
+
+  async fetchCanvasIdForPage(page) {
     try {
       const response = await fetch(this.props.item.manifest_url);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      canvasId = canvasIdForPage(await response.json(), page);
+      const canvasId = canvasIdForPage(await response.json(), page);
       if (!canvasId)
         console.warn(`IIIF page link: no page ${page} in manifest`);
+      return canvasId;
     } catch (error) {
       console.warn("IIIF page link: could not load manifest", error);
+      return null;
     }
-    if (this.unmounted) return;
-    Mirador.viewer(this.miradorConfig(canvasId));
   }
 
   wrapIf3D2D(miradorElement) {
