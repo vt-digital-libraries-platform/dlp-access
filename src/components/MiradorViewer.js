@@ -1,6 +1,12 @@
 import { Component } from "react";
 import Mirador from "mirador";
-import { canvasIdForPage, parseRequestedPage } from "../lib/iiifPageLinks";
+import ReactGA from "react-ga4";
+import {
+  canvasIdForPage,
+  pageForCanvasId,
+  parseRequestedPage,
+  searchWithPage
+} from "../lib/iiifPageLinks";
 import "../css/Viewer.scss";
 
 class MiradorViewer extends Component {
@@ -79,6 +85,7 @@ class MiradorViewer extends Component {
 
   componentWillUnmount() {
     this.initGeneration += 1;
+    this.stopFollowingPage();
   }
 
   // Open Mirador on the page requested by ?pageID=N (aliases pageid, page).
@@ -96,7 +103,46 @@ class MiradorViewer extends Component {
       // A newer init or an unmount happened while fetching: drop the result.
       if (generation !== this.initGeneration) return;
     }
-    Mirador.viewer(this.miradorConfig(canvasId));
+    this.followPage(Mirador.viewer(this.miradorConfig(canvasId)));
+  }
+
+  // Keep ?pageID in the address bar in step with the page the user moves to
+  // in the viewer. replaceState, so paging adds no history entries, and the
+  // React Router location is left alone. The page Mirador opens on is not
+  // written back; only later changes are.
+  followPage(viewer) {
+    this.stopFollowingPage();
+    const { store } = viewer;
+    let lastCanvasId = null;
+    this.stopFollowingPage = store.subscribe(() => {
+      const state = store.getState();
+      const win = Object.values(state.windows)[0];
+      const canvasId = win?.canvasId;
+      if (!canvasId || canvasId === lastCanvasId) return;
+      const isFirstCanvas = lastCanvasId === null;
+      lastCanvasId = canvasId;
+      if (isFirstCanvas) return;
+      const page = pageForCanvasId(
+        state.manifests[win.manifestId]?.json,
+        canvasId
+      );
+      if (page) this.showPageInUrl(page);
+    });
+  }
+
+  stopFollowingPage() {}
+
+  showPageInUrl(page) {
+    const { pathname, search, hash } = window.location;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      pathname + searchWithPage(search, page) + hash
+    );
+    ReactGA.event("iiif_page_change", {
+      page_number: page,
+      identifier: this.props.item.identifier
+    });
   }
 
   async fetchCanvasIdForPage(page) {

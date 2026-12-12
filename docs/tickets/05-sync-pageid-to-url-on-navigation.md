@@ -9,18 +9,19 @@ Proposed approach:
 - Write it with `history.replaceState` (not `pushState`) so paging does not flood browser history.
 - Normalize the parameter name to `pageID` when writing (drop `pageid`/`page` aliases from the URL).
 
-Open questions to settle before starting:
+Decisions (settled 2026-12-12):
 
-- Should page 1 write `?pageID=1` or remove the parameter entirely?
-- Should the React Router location be updated (so components reading the location see the change) or only the raw history?
-- In book view, which canvas of a spread is written — the left/first?
-- Should GA record a pageview/event on page change?
-- Unsubscribe/cleanup on Mirador re-initialization and unmount (ties into ticket 03's stale-init handling).
+- **Page 1** removes the page parameter from the URL rather than writing `?pageID=1`; other query parameters are kept.
+- **Only the raw history** is updated (`window.history.replaceState`); the React Router location is not, so `ArchivePage` does not re-render or re-send its pageview.
+- **Book view** writes the window's current canvas, which is the first/left canvas of the spread.
+- **GA** gets a custom event (`iiif_page_change`) on each page change, not a pageview.
+- **Cleanup:** the store subscription is dropped when Mirador re-initializes and on unmount. The canvas Mirador opens on is not written back; only later page changes are.
 
 **Blocked by:** 02 — Open the IIIF viewer on a given page with `?pageID=N`
 
-**Status:** deferred
+**Status:** done in code; the Cypress spec is written but not yet run (no local dev server/backend). `MiradorViewer.test.js` drives a fake Mirador store, so whether real Mirador's state (one window, `windows[id].canvasId`, `manifests[id].json`) and its book-view `canvasId` behave as assumed is unconfirmed in a browser.
 
-- [ ] Paging in Mirador updates `?pageID` in the address bar without adding history entries
-- [ ] Reloading the updated URL opens the same page
-- [ ] Open questions above are resolved and recorded in this ticket
+- [x] Paging in Mirador updates `?pageID` in the address bar without adding history entries
+- [x] Reloading the updated URL opens the same page
+- [x] Open questions above are resolved and recorded in this ticket
+- [ ] Cypress: clicking thumbnails on a multi-page record updates `?pageID` without growing history (written, not run)

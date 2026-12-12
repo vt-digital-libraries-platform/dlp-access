@@ -10,7 +10,7 @@
 
 **Status:** done in code; the first two criteria still need a browser/Cypress check. `MiradorViewer.test.js` (mocked Mirador) proves the right `canvasId` is requested on mount and every re-init, and that stale fetches are dropped. It does not prove what real Mirador displays.
 
-**Behaviour to confirm with product:** a re-init (3D/2D toggle, record change) re-applies the URL page, so a user who paged to 5 inside Mirador and then toggles returns to the `?pageID` page. While a page ≥ 2 re-init fetches the manifest, the previous Mirador instance stays visible.
+**Behaviour to confirm with product:** a re-init (3D/2D toggle, record change) re-applies the URL page. Since ticket 05 the URL follows the user's paging, so a toggle now returns to the page the user was on. While a page ≥ 2 re-init fetches the manifest, the previous Mirador instance stays visible.
 
 **Progress from 02:** `MiradorViewer` is shared, so `3d_2diiif` records already honour `?pageID` on first mount. A pending pre-fetch is already discarded when a re-init (`componentDidUpdate`) or unmount happens first (`initGeneration` counter). What remains: re-resolving the requested page on re-init, which `componentDidUpdate` currently does without `canvasId`.
 

@@ -49,10 +49,19 @@ If a link opens on page 1 unexpectedly, check the parameter name and that the nu
 ## Which records it works for
 
 - **Standard IIIF records** shown in the Mirador viewer (records whose manifest URL ends in `manifest.json`).
-- **3D/2D records**, where a 3D model is shown alongside the Mirador viewer. The requested page is shown when the 2D view is displayed. Switching between the 3D and 2D views reloads the viewer, which may return it to the page in the link even if the user had paged elsewhere.
+- **3D/2D records**, where a 3D model is shown alongside the Mirador viewer. The requested page is shown when the 2D view is displayed. Switching between the 3D and 2D views reloads the viewer, which reopens it on the page shown in the address bar, i.e. the page the user was on.
 
 It has no effect on records shown in other viewers (audio, video, PDF, single images, 3D only).
 
 ## Copying the address while paging
 
-The address bar does **not yet** change as the user moves through pages in the viewer. Copying the URL after paging still gives the page in the original link (or page 1 if there was none). To share a different page, edit the `pageID` number by hand. Updating the address as the user pages is planned (ticket 05 in `docs/tickets`).
+As the user moves through pages in the viewer (thumbnail strip, arrows or keyboard), the address bar updates to show the page they are on, so copying the URL shares that page:
+
+- Moving to page 4 of `/archive/<id>` changes the address to `/archive/<id>?pageID=4`.
+- Moving back to the first page removes the parameter: `/archive/<id>`.
+- A `pageid` or `page` parameter is rewritten as `pageID`; other parameters in the address are kept.
+- In book view, the address names the page the viewer considers current, normally the first (left) page of the spread.
+
+The address is replaced, not added to the browser history, so paging through a record does not fill the Back button: Back still leaves the record. The page the viewer first opens on is not written back, so a link that couldn't be used (say `?pageID=abc`) stays as it was until the user changes page.
+
+Each page change is recorded in Google Analytics as an `iiif_page_change` event with the page number and the record identifier. It is not counted as a new pageview.

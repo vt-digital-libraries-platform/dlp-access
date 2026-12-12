@@ -1,4 +1,9 @@
-import { canvasIdForPage, parseRequestedPage } from "./iiifPageLinks";
+import {
+  canvasIdForPage,
+  pageForCanvasId,
+  parseRequestedPage,
+  searchWithPage
+} from "./iiifPageLinks";
 
 describe("parseRequestedPage", () => {
   it("reads a 1-based page number from pageID", () => {
@@ -95,5 +100,51 @@ describe("canvasIdForPage", () => {
     ["a canvas with no id", { items: [{}, {}] }]
   ])("returns null for %s", (_label, manifest) => {
     expect(canvasIdForPage(manifest, 2)).toBeNull();
+  });
+});
+
+describe("pageForCanvasId", () => {
+  it("gives the 1-based position of a canvas in a IIIF v2 manifest", () => {
+    expect(
+      pageForCanvasId(v2Manifest, "https://example.org/iiif/book/canvas/p3")
+    ).toBe(3);
+  });
+
+  it("gives the 1-based position of a canvas in a IIIF v3 manifest", () => {
+    expect(
+      pageForCanvasId(v3Manifest, "https://example.org/iiif/v3book/canvas/2")
+    ).toBe(2);
+  });
+
+  it.each([
+    ["an unknown canvas", v2Manifest, "https://example.org/other"],
+    ["a null manifest", null, "https://example.org/iiif/book/canvas/p1"],
+    ["a manifest with no canvases", { sequences: [{}] }, "x"]
+  ])("returns null for %s", (_label, manifest, canvasId) => {
+    expect(pageForCanvasId(manifest, canvasId)).toBeNull();
+  });
+});
+
+describe("searchWithPage", () => {
+  it("writes pageID for a page of 2 or more", () => {
+    expect(searchWithPage("", 4)).toBe("?pageID=4");
+    expect(searchWithPage("?pageID=2", 7)).toBe("?pageID=7");
+  });
+
+  it("removes the page parameter for page 1", () => {
+    expect(searchWithPage("?pageID=3", 1)).toBe("");
+  });
+
+  it("replaces the pageid and page aliases with pageID", () => {
+    expect(searchWithPage("?pageid=2", 3)).toBe("?pageID=3");
+    expect(searchWithPage("?page=2&pageid=5&pageID=4", 6)).toBe("?pageID=6");
+    expect(searchWithPage("?page=2", 1)).toBe("");
+  });
+
+  it("keeps other query parameters", () => {
+    expect(searchWithPage("?foo=bar&pageID=2&q=a+b", 5)).toBe(
+      "?foo=bar&q=a+b&pageID=5"
+    );
+    expect(searchWithPage("?foo=bar&page=2", 1)).toBe("?foo=bar");
   });
 });

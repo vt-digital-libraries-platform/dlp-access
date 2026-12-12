@@ -80,6 +80,18 @@ describe("archive_media_views: Archive Mirador page deep link", () => {
       "mirador-current-canvas-grouping"
     );
   });
+
+  it("updates ?pageID as the user moves page, without adding history", () => {
+    cy.visit("/archive/cv65x38f");
+    cy.window().then((win) => cy.wrap(win.history.length).as("historyLength"));
+    cy.get(".mirador-thumbnail-nav-canvas-1", { timeout: 20000 }).click();
+    cy.location("search").should("eq", "?pageID=2");
+    cy.get(".mirador-thumbnail-nav-canvas-0").click();
+    cy.location("search").should("eq", "");
+    cy.get("@historyLength").then((length) => {
+      cy.window().its("history.length").should("eq", length);
+    });
+  });
 });
 
 describe("archive_media_views: Archive Minerva viewer", () => {

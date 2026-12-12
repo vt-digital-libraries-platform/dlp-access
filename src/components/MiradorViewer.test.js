@@ -1,13 +1,72 @@
 import { render, waitFor } from "@testing-library/react";
 import Mirador from "mirador";
+import ReactGA from "react-ga4";
 import MiradorViewer from "./MiradorViewer";
 
+// A stand-in for Mirador.viewer: its store holds one window, like the real
+// one, and the test drives it with loadManifest and showCanvas.
+function fakeViewer(config) {
+  const listeners = new Set();
+  let state = {
+    windows: {
+      w1: {
+        manifestId: config.windows[0].manifestId,
+        canvasId: config.windows[0].canvasId ?? null
+      }
+    },
+    manifests: {}
+  };
+  const update = (change) => {
+    state = change(state);
+    listeners.forEach((listener) => listener());
+  };
+  const window = (s, changes) => ({
+    ...s.windows,
+    w1: { ...s.windows.w1, ...changes }
+  });
+  return {
+    store: {
+      getState: () => state,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      }
+    },
+    // The manifest arrives; Mirador shows its first canvas unless told another.
+    loadManifest: (json) =>
+      update((s) => ({
+        manifests: { [s.windows.w1.manifestId]: { json } },
+        windows: window(s, {
+          canvasId: s.windows.w1.canvasId ?? canvasIdOf(json, 0)
+        })
+      })),
+    showCanvas: (canvasId) =>
+      update((s) => ({ ...s, windows: window(s, { canvasId }) }))
+  };
+}
+
+const canvasIdOf = (json, index) => json.sequences[0].canvases[index]["@id"];
+
 jest.mock("mirador", () => ({ viewer: jest.fn() }));
+jest.mock("react-ga4", () => ({
+  __esModule: true,
+  default: { event: jest.fn(), send: jest.fn() }
+}));
+
+beforeEach(() => {
+  Mirador.viewer.mockReset();
+  Mirador.viewer.mockImplementation(fakeViewer);
+  ReactGA.event.mockClear();
+});
 
 const manifest = (url) => ({
   sequences: [
     {
-      canvases: [{ "@id": `${url}/c1` }, { "@id": `${url}/c2` }]
+      canvases: [
+        { "@id": `${url}/c1` },
+        { "@id": `${url}/c2` },
+        { "@id": `${url}/c3` }
+      ]
     }
   ]
 });
@@ -37,7 +96,6 @@ function deferredFetch() {
 
 describe("MiradorViewer page deep links on re-init", () => {
   beforeEach(() => {
-    Mirador.viewer.mockClear();
     window.history.replaceState({}, "", "/archive/abc?pageID=2");
   });
 
@@ -123,5 +181,102 @@ describe("MiradorViewer page deep links on re-init", () => {
     respond("m1");
     await flushPromises();
     expect(Mirador.viewer).not.toHaveBeenCalled();
+  });
+});
+
+describe("MiradorViewer keeps ?pageID in step with the page shown", () => {
+  const viewers = () => Mirador.viewer.mock.results.map((r) => r.value);
+
+  afterEach(() => {
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("writes the page the user moves to without adding history entries", () => {
+    window.history.replaceState({}, "", "/archive/abc?foo=bar");
+    const historyLength = window.history.length;
+    render(<MiradorViewer item={item("m1")} site={site} />);
+    const [viewer] = viewers();
+    viewer.loadManifest(manifest("m1"));
+
+    viewer.showCanvas("m1/c3");
+    expect(window.location.search).toBe("?foo=bar&pageID=3");
+    expect(window.location.pathname).toBe("/archive/abc");
+
+    viewer.showCanvas("m1/c1");
+    expect(window.location.search).toBe("?foo=bar");
+    expect(window.history.length).toBe(historyLength);
+  });
+
+  it("normalizes an alias to pageID when the user moves page", () => {
+    window.history.replaceState({}, "", "/archive/abc?page=abc");
+    render(<MiradorViewer item={item("m1")} site={site} />);
+    const [viewer] = viewers();
+    viewer.loadManifest(manifest("m1"));
+    viewer.showCanvas("m1/c2");
+    expect(window.location.search).toBe("?pageID=2");
+  });
+
+  it("sends a GA event for each page change", () => {
+    window.history.replaceState({}, "", "/archive/abc");
+    render(
+      <MiradorViewer
+        item={{ manifest_url: "m1", identifier: "abc" }}
+        site={site}
+      />
+    );
+    const [viewer] = viewers();
+    viewer.loadManifest(manifest("m1"));
+    viewer.showCanvas("m1/c2");
+    viewer.showCanvas("m1/c2");
+    viewer.showCanvas("m1/c1");
+    expect(ReactGA.event.mock.calls).toEqual([
+      ["iiif_page_change", { page_number: 2, identifier: "abc" }],
+      ["iiif_page_change", { page_number: 1, identifier: "abc" }]
+    ]);
+  });
+
+  it("leaves the URL alone for the page Mirador opens on", () => {
+    window.history.replaceState({}, "", "/archive/abc?pageID=abc");
+    render(<MiradorViewer item={item("m1")} site={site} />);
+    const [viewer] = viewers();
+    viewer.loadManifest(manifest("m1"));
+    expect(window.location.search).toBe("?pageID=abc");
+    expect(ReactGA.event).not.toHaveBeenCalled();
+  });
+
+  it("stops following a viewer once Mirador re-initializes", () => {
+    window.history.replaceState({}, "", "/archive/abc");
+    const { rerender } = render(
+      <MiradorViewer item={item("m1")} site={site} type="3d_2diiif" hidden />
+    );
+    const [oldViewer] = viewers();
+    oldViewer.loadManifest(manifest("m1"));
+    rerender(
+      <MiradorViewer
+        item={item("m1")}
+        site={site}
+        type="3d_2diiif"
+        hidden={false}
+      />
+    );
+    const [, newViewer] = viewers();
+    newViewer.loadManifest(manifest("m1"));
+
+    oldViewer.showCanvas("m1/c3");
+    expect(window.location.search).toBe("");
+
+    newViewer.showCanvas("m1/c2");
+    expect(window.location.search).toBe("?pageID=2");
+  });
+
+  it("stops following the viewer after unmount", () => {
+    window.history.replaceState({}, "", "/archive/abc");
+    const { unmount } = render(<MiradorViewer item={item("m1")} site={site} />);
+    const [viewer] = viewers();
+    viewer.loadManifest(manifest("m1"));
+    unmount();
+    viewer.showCanvas("m1/c2");
+    expect(window.location.search).toBe("");
+    expect(ReactGA.event).not.toHaveBeenCalled();
   });
 });
