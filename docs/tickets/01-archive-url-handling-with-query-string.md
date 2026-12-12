@@ -10,9 +10,9 @@ This is a prefactor: it changes no visible behaviour for URLs without a query st
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Visiting `/archive/<id>?foo=bar` produces a JSON-LD schema whose collection URL is identical to the one produced for `/archive/<id>`
-- [ ] The JSON-LD schema `url` for `/archive/<id>?foo=bar` is `/archive/<id>` (absolute, no query string)
-- [ ] The GA pageview `page` value still includes the query string
-- [ ] Output for URLs without a query string is unchanged
+- [x] Visiting `/archive/<id>?foo=bar` produces a JSON-LD schema whose collection URL is identical to the one produced for `/archive/<id>`
+- [x] The JSON-LD schema `url` for `/archive/<id>?foo=bar` is `/archive/<id>` (absolute, no query string)
+- [x] The GA pageview `page` value still includes the query string
+- [x] Output for URLs without a query string is unchanged
