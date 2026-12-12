@@ -8,11 +8,11 @@
 
 **Blocked by:** 02 — Open the IIIF viewer on a given page with `?pageID=N`
 
-**Status:** ready-for-agent
+**Status:** done (covered by `MiradorViewer.test.js`; not checked in a browser)
 
 **Progress from 02:** `MiradorViewer` is shared, so `3d_2diiif` records already honour `?pageID` on first mount. A pending pre-fetch is already discarded when a re-init (`componentDidUpdate`) or unmount happens first (`initGeneration` counter). What remains: re-resolving the requested page on re-init, which `componentDidUpdate` currently does without `canvasId`.
 
-- [ ] A `3d_2diiif` record with `?pageID=2` shows the second canvas when the 2D view is displayed
-- [ ] Toggling between 3D and 2D keeps the requested page
-- [ ] Navigating between records (manifest URL change) does not apply a canvas from the previous record's manifest
-- [ ] A slow fetch that completes after unmount or after a newer init does not re-initialize Mirador
+- [x] A `3d_2diiif` record with `?pageID=2` shows the second canvas when the 2D view is displayed
+- [x] Toggling between 3D and 2D keeps the requested page
+- [x] Navigating between records (manifest URL change) does not apply a canvas from the previous record's manifest
+- [x] A slow fetch that completes after unmount or after a newer init does not re-initialize Mirador

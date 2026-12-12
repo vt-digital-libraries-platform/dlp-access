@@ -68,8 +68,7 @@ class MiradorViewer extends Component {
       this.props.item.manifest_url !== prevProps.item.manifest_url ||
       this.props.hidden !== prevProps.hidden
     ) {
-      this.initGeneration += 1;
-      Mirador.viewer(this.miradorConfig());
+      this.initWithRequestedPage();
     }
   }
 
@@ -84,12 +83,15 @@ class MiradorViewer extends Component {
 
   // Open Mirador on the page requested by ?pageID=N (aliases pageid, page).
   // Only a page >= 2 needs the manifest, fetched first so page 1 never
-  // flashes; any failure falls back to opening on page 1.
+  // flashes; any failure falls back to opening on page 1. Each call starts a
+  // new init generation, so a fetch from an earlier init or before an
+  // unmount is discarded when it resolves.
   async initWithRequestedPage() {
+    this.initGeneration += 1;
+    const generation = this.initGeneration;
     const page = parseRequestedPage(window.location.search);
     let canvasId = null;
     if (page >= 2) {
-      const generation = this.initGeneration;
       canvasId = await this.fetchCanvasIdForPage(page);
       // A newer init or an unmount happened while fetching: drop the result.
       if (generation !== this.initGeneration) return;
