@@ -1,5 +1,5 @@
 // URLs for an archive page's JSON-LD schema, built from origin + path so a
-// query string (e.g. ?pageID=3) never leaks into or corrupts them.
+// query string (e.g. ?page=3) never leaks into or corrupts them.
 export function buildArchiveSchemaUrls(location, collectionCustomKey) {
   const collectionNoid = collectionCustomKey.replace("ark:/53696/", "");
   return {

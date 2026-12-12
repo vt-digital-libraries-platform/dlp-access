@@ -6,8 +6,8 @@ import {
 } from "./iiifPageLinks";
 
 describe("parseRequestedPage", () => {
-  it("reads a 1-based page number from pageID", () => {
-    expect(parseRequestedPage("?pageID=5")).toBe(5);
+  it("reads a 1-based page number from page", () => {
+    expect(parseRequestedPage("?page=5")).toBe(5);
   });
 
   it("defaults to page 1 when no page parameter is present", () => {
@@ -18,24 +18,19 @@ describe("parseRequestedPage", () => {
   it.each(["abc", "0", "-1", "1.5", "", "2abc", " "])(
     "falls back to page 1 for invalid value %p",
     (value) => {
-      expect(parseRequestedPage(`?pageID=${value}`)).toBe(1);
+      expect(parseRequestedPage(`?page=${value}`)).toBe(1);
     }
   );
 
-  it("accepts pageid and page as aliases", () => {
-    expect(parseRequestedPage("?pageid=2")).toBe(2);
-    expect(parseRequestedPage("?page=2")).toBe(2);
+  it("ignores pageID and pageid", () => {
+    expect(parseRequestedPage("?pageID=3")).toBe(1);
+    expect(parseRequestedPage("?pageid=3")).toBe(1);
+    expect(parseRequestedPage("?pageID=3&page=2")).toBe(2);
   });
 
-  it("prefers pageID over pageid over page", () => {
-    expect(parseRequestedPage("?page=2&pageID=3")).toBe(3);
-    expect(parseRequestedPage("?page=2&pageid=4")).toBe(4);
-    expect(parseRequestedPage("?page=2&pageid=4&pageID=3")).toBe(3);
-  });
-
-  it("does not fall through to a lower alias when the winning one is invalid", () => {
-    expect(parseRequestedPage("?pageID=abc&page=2")).toBe(1);
-    expect(parseRequestedPage("?pageid=0&page=2")).toBe(1);
+  it("is case sensitive", () => {
+    expect(parseRequestedPage("?Page=2")).toBe(1);
+    expect(parseRequestedPage("?PAGE=2")).toBe(1);
   });
 });
 
@@ -126,24 +121,23 @@ describe("pageForCanvasId", () => {
 });
 
 describe("searchWithPage", () => {
-  it("writes pageID for a page of 2 or more", () => {
-    expect(searchWithPage("", 4)).toBe("?pageID=4");
-    expect(searchWithPage("?pageID=2", 7)).toBe("?pageID=7");
+  it("writes page for a page of 2 or more", () => {
+    expect(searchWithPage("", 4)).toBe("?page=4");
+    expect(searchWithPage("?page=2", 7)).toBe("?page=7");
   });
 
   it("removes the page parameter for page 1", () => {
-    expect(searchWithPage("?pageID=3", 1)).toBe("");
+    expect(searchWithPage("?page=3", 1)).toBe("");
   });
 
-  it("replaces the pageid and page aliases with pageID", () => {
-    expect(searchWithPage("?pageid=2", 3)).toBe("?pageID=3");
-    expect(searchWithPage("?page=2&pageid=5&pageID=4", 6)).toBe("?pageID=6");
-    expect(searchWithPage("?page=2", 1)).toBe("");
+  it("leaves pageID and pageid alone, as unrelated parameters", () => {
+    expect(searchWithPage("?pageID=2", 3)).toBe("?pageID=2&page=3");
+    expect(searchWithPage("?pageid=2", 1)).toBe("?pageid=2");
   });
 
   it("keeps other query parameters", () => {
-    expect(searchWithPage("?foo=bar&pageID=2&q=a+b", 5)).toBe(
-      "?foo=bar&q=a+b&pageID=5"
+    expect(searchWithPage("?foo=bar&page=2&q=a+b", 5)).toBe(
+      "?foo=bar&q=a+b&page=5"
     );
     expect(searchWithPage("?foo=bar&page=2", 1)).toBe("?foo=bar");
   });

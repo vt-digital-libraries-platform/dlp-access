@@ -4,14 +4,14 @@
 
 Cover:
 
-- The URL form: `/archive/<id>?pageID=N`
-- Aliases `pageid` and `page`, and the precedence `pageID` > `pageid` > `page`
+- The URL form: `/archive/<id>?page=N`
+- That `page` is the only accepted parameter name
 - That N is a 1-based page number in the manifest's default canvas order (not a canvas URI or label)
 - Fallback: invalid, out-of-range, or failed-to-resolve values open the first page silently
 - That it works for standard IIIF records and 3D/2D records
 - That the URL does not yet update as the user pages through (see ticket 05)
 
-**Blocked by:** 02 — Open the IIIF viewer on a given page with `?pageID=N`; 03 — Make page deep links work in the 3D/2D viewer and when Mirador restarts
+**Blocked by:** 02 — Open the IIIF viewer on a given page with `?page=N`; 03 — Make page deep links work in the 3D/2D viewer and when Mirador restarts
 
 **Status:** done
 

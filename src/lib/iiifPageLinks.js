@@ -1,26 +1,22 @@
-// Page deep links for IIIF records: /archive/<id>?pageID=N (aliases pageid, page).
+// Page deep links for IIIF records: /archive/<id>?page=N.
 
-// Highest precedence first. The first one present decides, even if invalid.
-const PAGE_PARAMS = ["pageID", "pageid", "page"];
+const PAGE_PARAM = "page";
 
 // The 1-based page requested by a URL query string; 1 when absent or invalid.
 export function parseRequestedPage(search) {
-  const params = new URLSearchParams(search);
-  const name = PAGE_PARAMS.find((p) => params.has(p));
-  if (!name) return 1;
-  const raw = params.get(name);
-  if (!/^\d+$/.test(raw)) return 1;
+  const raw = new URLSearchParams(search).get(PAGE_PARAM);
+  if (raw === null || !/^\d+$/.test(raw)) return 1;
   const page = Number(raw);
   return page >= 1 ? page : 1;
 }
 
-// A query string for a URL showing the given 1-based page: any page
-// parameter (including the aliases) is replaced by pageID, or removed for page
-// 1. Other parameters are kept. Returns "" when no parameters remain.
+// A query string for a URL showing the given 1-based page: the page
+// parameter is set, or removed for page 1. Other parameters are kept.
+// Returns "" when no parameters remain.
 export function searchWithPage(search, page) {
   const params = new URLSearchParams(search);
-  PAGE_PARAMS.forEach((name) => params.delete(name));
-  if (page >= 2) params.set("pageID", String(page));
+  params.delete(PAGE_PARAM);
+  if (page >= 2) params.set(PAGE_PARAM, String(page));
   const query = params.toString();
   return query ? `?${query}` : "";
 }

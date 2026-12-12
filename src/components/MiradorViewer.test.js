@@ -96,7 +96,7 @@ function deferredFetch() {
 
 describe("MiradorViewer page deep links on re-init", () => {
   beforeEach(() => {
-    window.history.replaceState({}, "", "/archive/abc?pageID=2");
+    window.history.replaceState({}, "", "/archive/abc?page=2");
   });
 
   afterEach(() => {
@@ -184,7 +184,7 @@ describe("MiradorViewer page deep links on re-init", () => {
   });
 });
 
-describe("MiradorViewer keeps ?pageID in step with the page shown", () => {
+describe("MiradorViewer keeps ?page in step with the page shown", () => {
   const viewers = () => Mirador.viewer.mock.results.map((r) => r.value);
 
   afterEach(() => {
@@ -199,7 +199,7 @@ describe("MiradorViewer keeps ?pageID in step with the page shown", () => {
     viewer.loadManifest(manifest("m1"));
 
     viewer.showCanvas("m1/c3");
-    expect(window.location.search).toBe("?foo=bar&pageID=3");
+    expect(window.location.search).toBe("?foo=bar&page=3");
     expect(window.location.pathname).toBe("/archive/abc");
 
     viewer.showCanvas("m1/c1");
@@ -207,13 +207,15 @@ describe("MiradorViewer keeps ?pageID in step with the page shown", () => {
     expect(window.history.length).toBe(historyLength);
   });
 
-  it("normalizes an alias to pageID when the user moves page", () => {
-    window.history.replaceState({}, "", "/archive/abc?page=abc");
+  it("ignores pageID and pageid, leaving them in the URL", () => {
+    window.history.replaceState({}, "", "/archive/abc?pageID=3");
     render(<MiradorViewer item={item("m1")} site={site} />);
+    expect(global.fetch).toBeUndefined();
+    expect(canvasIdsPassed()).toEqual([undefined]);
     const [viewer] = viewers();
     viewer.loadManifest(manifest("m1"));
     viewer.showCanvas("m1/c2");
-    expect(window.location.search).toBe("?pageID=2");
+    expect(window.location.search).toBe("?pageID=3&page=2");
   });
 
   it("sends a GA event for each page change", () => {
@@ -236,11 +238,11 @@ describe("MiradorViewer keeps ?pageID in step with the page shown", () => {
   });
 
   it("leaves the URL alone for the page Mirador opens on", () => {
-    window.history.replaceState({}, "", "/archive/abc?pageID=abc");
+    window.history.replaceState({}, "", "/archive/abc?page=abc");
     render(<MiradorViewer item={item("m1")} site={site} />);
     const [viewer] = viewers();
     viewer.loadManifest(manifest("m1"));
-    expect(window.location.search).toBe("?pageID=abc");
+    expect(window.location.search).toBe("?page=abc");
     expect(ReactGA.event).not.toHaveBeenCalled();
   });
 
@@ -266,7 +268,7 @@ describe("MiradorViewer keeps ?pageID in step with the page shown", () => {
     expect(window.location.search).toBe("");
 
     newViewer.showCanvas("m1/c2");
-    expect(window.location.search).toBe("?pageID=2");
+    expect(window.location.search).toBe("?page=2");
   });
 
   it("stops following the old viewer while a re-init fetches the manifest", () => {
@@ -278,7 +280,7 @@ describe("MiradorViewer keeps ?pageID in step with the page shown", () => {
     const [oldViewer] = viewers();
     oldViewer.loadManifest(manifest("m1"));
     oldViewer.showCanvas("m1/c2");
-    expect(window.location.search).toBe("?pageID=2");
+    expect(window.location.search).toBe("?page=2");
 
     // Page 2 is requested, so this re-init waits on a manifest fetch.
     rerender(
@@ -290,7 +292,7 @@ describe("MiradorViewer keeps ?pageID in step with the page shown", () => {
       />
     );
     oldViewer.showCanvas("m1/c3");
-    expect(window.location.search).toBe("?pageID=2");
+    expect(window.location.search).toBe("?page=2");
     expect(ReactGA.event).toHaveBeenCalledTimes(1);
     respond("m1");
   });

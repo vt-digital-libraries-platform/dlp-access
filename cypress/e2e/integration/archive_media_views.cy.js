@@ -65,8 +65,8 @@ describe("archive_media_views: Archive Mirador viewer", () => {
 });
 
 describe("archive_media_views: Archive Mirador page deep link", () => {
-  it("opens on the second canvas with ?pageID=2", () => {
-    cy.visit("/archive/cv65x38f?pageID=2");
+  it("opens on the second canvas with ?page=2", () => {
+    cy.visit("/archive/cv65x38f?page=2");
     // The record must have at least two canvases for this check to mean anything.
     cy.get(".mirador-thumbnail-nav-canvas-1", { timeout: 20000 }).should(
       "exist"
@@ -81,11 +81,11 @@ describe("archive_media_views: Archive Mirador page deep link", () => {
     );
   });
 
-  it("updates ?pageID as the user moves page, without adding history", () => {
+  it("updates ?page as the user moves page, without adding history", () => {
     cy.visit("/archive/cv65x38f");
     cy.window().then((win) => cy.wrap(win.history.length).as("historyLength"));
     cy.get(".mirador-thumbnail-nav-canvas-1", { timeout: 20000 }).click();
-    cy.location("search").should("eq", "?pageID=2");
+    cy.location("search").should("eq", "?page=2");
     cy.get(".mirador-thumbnail-nav-canvas-0").click();
     cy.location("search").should("eq", "");
     cy.get("@historyLength").then((length) => {

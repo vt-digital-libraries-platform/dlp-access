@@ -21,7 +21,7 @@ describe("buildArchiveSchemaUrls", () => {
       "ark:/53696/xyz98765"
     );
     const withQuery = buildArchiveSchemaUrls(
-      loc("/archive/abc12345", "?pageID=3"),
+      loc("/archive/abc12345", "?page=3"),
       "ark:/53696/xyz98765"
     );
     expect(withQuery.collectionURL).toBe(plain.collectionURL);

@@ -103,7 +103,7 @@ class MiradorViewer extends Component {
     this.unsubscribeFromViewer = null;
   }
 
-  // Open Mirador on the page requested by ?pageID=N (aliases pageid, page).
+  // Open Mirador on the page requested by ?page=N.
   // Only a page >= 2 needs the manifest, fetched first so page 1 never
   // flashes; any failure falls back to opening on page 1. Each call starts a
   // new init generation, so a fetch from an earlier init or before an
@@ -123,7 +123,7 @@ class MiradorViewer extends Component {
     this.followPage(Mirador.viewer(this.miradorConfig(canvasId)));
   }
 
-  // Keep ?pageID in the address bar in step with the page the user moves to
+  // Keep ?page in the address bar in step with the page the user moves to
   // in the viewer. replaceState, so paging adds no history entries, and the
   // React Router location is left alone. The page Mirador opens on is not
   // written back; only later changes are.
