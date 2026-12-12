@@ -4,10 +4,10 @@ import MiradorViewer from "./MiradorViewer";
 
 jest.mock("mirador", () => ({ viewer: jest.fn() }));
 
-const manifest = (prefix) => ({
+const manifest = (url) => ({
   sequences: [
     {
-      canvases: [{ "@id": `${prefix}/c1` }, { "@id": `${prefix}/c2` }]
+      canvases: [{ "@id": `${url}/c1` }, { "@id": `${url}/c2` }]
     }
   ]
 });
@@ -18,17 +18,21 @@ const item = (manifest_url) => ({ manifest_url });
 const canvasIdsPassed = () =>
   Mirador.viewer.mock.calls.map(([config]) => config.windows[0].canvasId);
 
-// A fetch whose responses resolve only when the test says so.
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+// A fetch whose responses resolve only when the test says so. respond(url)
+// answers the latest fetch of url; respond(url, 0) answers the first one.
 function deferredFetch() {
   const pending = {};
   global.fetch = jest.fn(
     (url) =>
       new Promise((resolve) => {
-        pending[url] = () =>
-          resolve({ ok: true, json: async () => manifest(url) });
+        (pending[url] ??= []).push(() =>
+          resolve({ ok: true, json: async () => manifest(url) })
+        );
       })
   );
-  return (url) => pending[url]();
+  return (url, index = -1) => pending[url].at(index)();
 }
 
 describe("MiradorViewer page deep links on re-init", () => {
@@ -85,8 +89,29 @@ describe("MiradorViewer page deep links on re-init", () => {
     await waitFor(() => expect(canvasIdsPassed()).toEqual(["m2/c2"]));
 
     respond("m1");
-    await new Promise((r) => setTimeout(r, 0));
+    await flushPromises();
     expect(canvasIdsPassed()).toEqual(["m2/c2"]);
+  });
+
+  it("ignores a fetch from before a 3D/2D toggle when it resolves late", async () => {
+    const respond = deferredFetch();
+    const { rerender } = render(
+      <MiradorViewer item={item("m1")} site={site} type="3d_2diiif" hidden />
+    );
+    rerender(
+      <MiradorViewer
+        item={item("m1")}
+        site={site}
+        type="3d_2diiif"
+        hidden={false}
+      />
+    );
+    respond("m1");
+    await waitFor(() => expect(canvasIdsPassed()).toEqual(["m1/c2"]));
+
+    respond("m1", 0);
+    await flushPromises();
+    expect(Mirador.viewer).toHaveBeenCalledTimes(1);
   });
 
   it("does not initialize Mirador when the fetch resolves after unmount", async () => {
@@ -96,7 +121,7 @@ describe("MiradorViewer page deep links on re-init", () => {
     );
     unmount();
     respond("m1");
-    await new Promise((r) => setTimeout(r, 0));
+    await flushPromises();
     expect(Mirador.viewer).not.toHaveBeenCalled();
   });
 });
