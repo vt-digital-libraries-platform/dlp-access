@@ -21,6 +21,7 @@ import {
   getTopLevelParentForCollection
 } from "../../lib/fetchTools";
 import { buildRichSchema } from "../../lib/richSchemaTools";
+import { buildArchiveSchemaUrls } from "../../lib/archiveUrls";
 import { searchArchives } from "../../graphql/queries";
 import RelatedItems from "../../components/RelatedItems";
 import { Thumbnail } from "../../components/Thumbnail";
@@ -243,18 +244,16 @@ class ArchivePage extends Component {
 
   buildArchiveSchema(item) {
     let info = {};
-    let collectionURL = window.location.href.replace("archive", "collection");
-    let collectionNoid = this.state.collectionCustomKey.replace(
-      "ark:/53696/",
-      ""
+    const { url, collectionURL } = buildArchiveSchemaUrls(
+      window.location,
+      this.state.collectionCustomKey
     );
 
-    info["collectionURL"] =
-      collectionURL.substring(0, collectionURL.length - 8) + collectionNoid;
+    info["collectionURL"] = collectionURL;
     info["datePublished"] = item.create_date;
     info["description"] = item.description;
     info["title"] = item.title;
-    info["url"] = window.location.href;
+    info["url"] = url;
 
     return info;
   }
