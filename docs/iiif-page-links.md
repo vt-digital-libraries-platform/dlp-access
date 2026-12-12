@@ -60,7 +60,7 @@ As the user moves through pages in the viewer (thumbnail strip, arrows or keyboa
 - Moving to page 4 of `/archive/<id>` changes the address to `/archive/<id>?pageID=4`.
 - Moving back to the first page removes the parameter: `/archive/<id>`.
 - A `pageid` or `page` parameter is rewritten as `pageID`; other parameters in the address are kept.
-- In book view, the address names the page the viewer considers current, normally the first (left) page of the spread.
+- In book view, the address names the first (left) page of the spread the user moves to.
 
 The address is replaced, not added to the browser history, so paging through a record does not fill the Back button: Back still leaves the record. The page the viewer first opens on is not written back, so a link that couldn't be used (say `?pageID=abc`) stays as it was until the user changes page.
 

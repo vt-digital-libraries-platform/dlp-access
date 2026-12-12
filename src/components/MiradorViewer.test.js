@@ -20,7 +20,7 @@ function fakeViewer(config) {
     state = change(state);
     listeners.forEach((listener) => listener());
   };
-  const window = (s, changes) => ({
+  const withWindow = (s, changes) => ({
     ...s.windows,
     w1: { ...s.windows.w1, ...changes }
   });
@@ -36,12 +36,12 @@ function fakeViewer(config) {
     loadManifest: (json) =>
       update((s) => ({
         manifests: { [s.windows.w1.manifestId]: { json } },
-        windows: window(s, {
+        windows: withWindow(s, {
           canvasId: s.windows.w1.canvasId ?? canvasIdOf(json, 0)
         })
       })),
     showCanvas: (canvasId) =>
-      update((s) => ({ ...s, windows: window(s, { canvasId }) }))
+      update((s) => ({ ...s, windows: withWindow(s, { canvasId }) }))
   };
 }
 
@@ -267,6 +267,32 @@ describe("MiradorViewer keeps ?pageID in step with the page shown", () => {
 
     newViewer.showCanvas("m1/c2");
     expect(window.location.search).toBe("?pageID=2");
+  });
+
+  it("stops following the old viewer while a re-init fetches the manifest", () => {
+    window.history.replaceState({}, "", "/archive/abc");
+    const respond = deferredFetch();
+    const { rerender } = render(
+      <MiradorViewer item={item("m1")} site={site} type="3d_2diiif" hidden />
+    );
+    const [oldViewer] = viewers();
+    oldViewer.loadManifest(manifest("m1"));
+    oldViewer.showCanvas("m1/c2");
+    expect(window.location.search).toBe("?pageID=2");
+
+    // Page 2 is requested, so this re-init waits on a manifest fetch.
+    rerender(
+      <MiradorViewer
+        item={item("m1")}
+        site={site}
+        type="3d_2diiif"
+        hidden={false}
+      />
+    );
+    oldViewer.showCanvas("m1/c3");
+    expect(window.location.search).toBe("?pageID=2");
+    expect(ReactGA.event).toHaveBeenCalledTimes(1);
+    respond("m1");
   });
 
   it("stops following the viewer after unmount", () => {

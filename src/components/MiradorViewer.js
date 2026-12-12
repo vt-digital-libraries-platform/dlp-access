@@ -9,6 +9,16 @@ import {
 } from "../lib/iiifPageLinks";
 import "../css/Viewer.scss";
 
+// The canvas shown in Mirador's (only) window, and that window's manifest
+// JSON, read from the viewer's redux state.
+function currentCanvas(state) {
+  const win = Object.values(state.windows)[0];
+  return {
+    canvasId: win?.canvasId,
+    manifest: state.manifests[win?.manifestId]?.json
+  };
+}
+
 class MiradorViewer extends Component {
   constructor(props) {
     super(props);
@@ -88,6 +98,11 @@ class MiradorViewer extends Component {
     this.stopFollowingPage();
   }
 
+  stopFollowingPage() {
+    this.unsubscribeFromViewer?.();
+    this.unsubscribeFromViewer = null;
+  }
+
   // Open Mirador on the page requested by ?pageID=N (aliases pageid, page).
   // Only a page >= 2 needs the manifest, fetched first so page 1 never
   // flashes; any failure falls back to opening on page 1. Each call starts a
@@ -96,6 +111,8 @@ class MiradorViewer extends Component {
   async initWithRequestedPage() {
     this.initGeneration += 1;
     const generation = this.initGeneration;
+    // The old viewer must not write the URL while the new one is set up.
+    this.stopFollowingPage();
     const page = parseRequestedPage(window.location.search);
     let canvasId = null;
     if (page >= 2) {
@@ -111,28 +128,21 @@ class MiradorViewer extends Component {
   // React Router location is left alone. The page Mirador opens on is not
   // written back; only later changes are.
   followPage(viewer) {
-    this.stopFollowingPage();
     const { store } = viewer;
     let lastCanvasId = null;
-    this.stopFollowingPage = store.subscribe(() => {
-      const state = store.getState();
-      const win = Object.values(state.windows)[0];
-      const canvasId = win?.canvasId;
+    this.unsubscribeFromViewer = store.subscribe(() => {
+      const { canvasId, manifest } = currentCanvas(store.getState());
       if (!canvasId || canvasId === lastCanvasId) return;
       const isFirstCanvas = lastCanvasId === null;
       lastCanvasId = canvasId;
       if (isFirstCanvas) return;
-      const page = pageForCanvasId(
-        state.manifests[win.manifestId]?.json,
-        canvasId
-      );
-      if (page) this.showPageInUrl(page);
+      const page = pageForCanvasId(manifest, canvasId);
+      if (page) this.recordPageChange(page);
     });
   }
 
-  stopFollowingPage() {}
-
-  showPageInUrl(page) {
+  // Show the page in the address bar and log the change in GA.
+  recordPageChange(page) {
     const { pathname, search, hash } = window.location;
     window.history.replaceState(
       window.history.state,
