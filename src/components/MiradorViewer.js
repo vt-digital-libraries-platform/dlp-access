@@ -1,5 +1,6 @@
 import { Component } from "react";
 import Mirador from "mirador";
+import { canvasIdForPage, parseRequestedPage } from "../lib/iiifPageLinks";
 import "../css/Viewer.scss";
 
 class MiradorViewer extends Component {
@@ -11,7 +12,7 @@ class MiradorViewer extends Component {
     };
   }
 
-  miradorConfig() {
+  miradorConfig(canvasId = null) {
     let config = {
       language: "en",
       id: "mirador_viewer",
@@ -55,6 +56,10 @@ class MiradorViewer extends Component {
         this.props.site.miradorOptions.windowObjects
       );
     }
+    // A page requested in the URL wins over a site-configured canvasId.
+    if (canvasId) {
+      config.windows[0] = { ...config.windows[0], canvasId };
+    }
     return config;
   }
 
@@ -68,7 +73,35 @@ class MiradorViewer extends Component {
   }
 
   componentDidMount() {
-    Mirador.viewer(this.miradorConfig());
+    this.unmounted = false;
+    this.initWithRequestedPage();
+  }
+
+  componentWillUnmount() {
+    this.unmounted = true;
+  }
+
+  // Open Mirador on the page requested by ?pageID=N (aliases pageid, page).
+  // Only a page >= 2 needs the manifest, fetched first so page 1 never
+  // flashes; any failure falls back to opening on page 1.
+  async initWithRequestedPage() {
+    const page = parseRequestedPage(window.location.search);
+    if (page < 2) {
+      Mirador.viewer(this.miradorConfig());
+      return;
+    }
+    let canvasId = null;
+    try {
+      const response = await fetch(this.props.item.manifest_url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      canvasId = canvasIdForPage(await response.json(), page);
+      if (!canvasId)
+        console.warn(`IIIF page link: no page ${page} in manifest`);
+    } catch (error) {
+      console.warn("IIIF page link: could not load manifest", error);
+    }
+    if (this.unmounted) return;
+    Mirador.viewer(this.miradorConfig(canvasId));
   }
 
   wrapIf3D2D(miradorElement) {

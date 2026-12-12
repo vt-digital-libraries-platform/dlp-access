@@ -64,6 +64,24 @@ describe("archive_media_views: Archive Mirador viewer", () => {
   });
 });
 
+describe("archive_media_views: Archive Mirador page deep link", () => {
+  it("opens on the second canvas with ?pageID=2", () => {
+    cy.visit("/archive/cv65x38f?pageID=2");
+    // The record must have at least two canvases for this check to mean anything.
+    cy.get(".mirador-thumbnail-nav-canvas-1", { timeout: 20000 }).should(
+      "exist"
+    );
+    cy.get(".mirador-thumbnail-nav-canvas-1").should(
+      "have.class",
+      "mirador-current-canvas-grouping"
+    );
+    cy.get(".mirador-thumbnail-nav-canvas-0").should(
+      "not.have.class",
+      "mirador-current-canvas-grouping"
+    );
+  });
+});
+
 describe("archive_media_views: Archive Minerva viewer", () => {
   it("renders viewer if exhibit.json", () => {
     cy.visit("/archive/s253n52s").wait(2000);
