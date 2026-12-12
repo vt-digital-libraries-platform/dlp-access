@@ -13,7 +13,7 @@ Cover:
 
 **Blocked by:** 02 — Open the IIIF viewer on a given page with `?pageID=N`; 03 — Make page deep links work in the 3D/2D viewer and when Mirador restarts
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Guide exists and covers every point above with at least one example URL
-- [ ] Guide is linked from the existing docs index/how-to where appropriate
+- [x] Guide exists and covers every point above with at least one example URL
+- [x] Guide is linked from the existing docs index/how-to where appropriate

@@ -161,6 +161,7 @@ amplify delete
 
 ## Documentation
 * See [Wiki](https://github.com/VTUL/dlp-access/wiki) for more information. We are keeping update!
+* [Linking to a specific page of a IIIF record](docs/iiif-page-links.md) (`/archive/<id>?pageID=N`)
 
 ## Communication
 * GitHub issues: bug reports, feature requests, install issues, thoughts, etc.
