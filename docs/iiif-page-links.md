@@ -50,4 +50,6 @@ As the user moves through pages in the viewer (thumbnail strip, arrows or keyboa
 
 The address is replaced, not added to the browser history, so paging through a record does not fill the Back button: Back still leaves the record. The page the viewer first opens on is not written back, so a link that couldn't be used (say `?page=abc`) stays as it was until the user changes page.
 
-Each page change is recorded in Google Analytics as an `iiif_page_change` event with the page number and the record identifier. It is not counted as a new pageview.
+Each page change is recorded in Google Analytics as an `iiif_page_change` event with the page number and the record identifier. It is not counted as a new pageview: the site sends one pageview per record, with the record's address without `?page`, so a record's pageviews are not split by page, whether the visitor arrived through a page link or paged through the record.
+
+GA4's *enhanced measurement* can also count changes to the address as pageviews ("Page changes based on browser history events" in the web stream's settings). The site sends its own pageviews, so leave that setting off, or every page turned in the viewer is counted as a pageview.

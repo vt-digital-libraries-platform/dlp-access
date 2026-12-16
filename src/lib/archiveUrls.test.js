@@ -1,9 +1,17 @@
-import { buildArchiveSchemaUrls } from "./archiveUrls";
+import { archivePageUrl, buildArchiveSchemaUrls } from "./archiveUrls";
 
 const loc = (pathname, search = "") => ({
   origin: "https://iawa.lib.vt.edu",
   pathname,
   search
+});
+
+describe("archivePageUrl", () => {
+  it("drops the query string and hash", () => {
+    expect(
+      archivePageUrl({ ...loc("/archive/abc12345", "?page=3"), hash: "#x" })
+    ).toBe("https://iawa.lib.vt.edu/archive/abc12345");
+  });
 });
 
 describe("buildArchiveSchemaUrls", () => {
