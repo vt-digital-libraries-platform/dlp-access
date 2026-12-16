@@ -32,12 +32,16 @@ function fakeViewer(config) {
         return () => listeners.delete(listener);
       }
     },
-    // The manifest arrives; Mirador shows its first canvas unless told another.
+    // The manifest arrives; Mirador shows the canvas it was told to, else
+    // the manifest's start canvas, else its first canvas.
     loadManifest: (json) =>
       update((s) => ({
         manifests: { [s.windows.w1.manifestId]: { json } },
         windows: withWindow(s, {
-          canvasId: s.windows.w1.canvasId ?? canvasIdOf(json, 0)
+          canvasId:
+            s.windows.w1.canvasId ??
+            json.sequences[0].startCanvas ??
+            canvasIdOf(json, 0)
         })
       })),
     showCanvas: (canvasId) =>
@@ -69,6 +73,10 @@ const manifest = (url) => ({
       ]
     }
   ]
+});
+
+const withStart = (json, startCanvas) => ({
+  sequences: [{ ...json.sequences[0], startCanvas }]
 });
 
 const site = {};
@@ -115,6 +123,23 @@ describe("MiradorViewer page deep links on re-init", () => {
     rerender(<MiradorViewer item={item("m2")} site={site} type="3d_2diiif" />);
     respond("m2");
     await waitFor(() => expect(canvasIdsPassed()).toEqual(["m1/c2", "m2/c2"]));
+  });
+
+  it("passes page 1's canvas for ?page=1, so a start canvas can't win", async () => {
+    window.history.replaceState({}, "", "/archive/abc?page=1");
+    const respond = deferredFetch();
+    render(<MiradorViewer item={item("m1")} site={site} />);
+    expect(Mirador.viewer).not.toHaveBeenCalled();
+    respond("m1");
+    await waitFor(() => expect(canvasIdsPassed()).toEqual(["m1/c1"]));
+  });
+
+  it("fetches nothing without ?page, leaving Mirador on its default", () => {
+    window.history.replaceState({}, "", "/archive/abc");
+    global.fetch = jest.fn();
+    render(<MiradorViewer item={item("m1")} site={site} />);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(canvasIdsPassed()).toEqual([undefined]);
   });
 
   it("keeps the requested page when the 3D/2D hidden toggle flips", async () => {
@@ -295,6 +320,34 @@ describe("MiradorViewer keeps ?page in step with the page shown", () => {
     expect(window.location.search).toBe("?page=2");
     expect(ReactGA.event).toHaveBeenCalledTimes(1);
     respond("m1");
+  });
+
+  it("writes ?page=1 when the manifest starts on another page", () => {
+    window.history.replaceState({}, "", "/archive/abc");
+    render(<MiradorViewer item={item("m1")} site={site} />);
+    const [viewer] = viewers();
+    viewer.loadManifest(withStart(manifest("m1"), "m1/c3"));
+    expect(window.location.search).toBe("");
+
+    viewer.showCanvas("m1/c1");
+    expect(window.location.search).toBe("?page=1");
+
+    viewer.showCanvas("m1/c3");
+    expect(window.location.search).toBe("");
+  });
+
+  it("writes ?page=1 when the site config opens on another canvas", () => {
+    window.history.replaceState({}, "", "/archive/abc");
+    const siteWithCanvas = {
+      miradorOptions: { windowObjects: { canvasId: "m1/c2" } }
+    };
+    render(<MiradorViewer item={item("m1")} site={siteWithCanvas} />);
+    const [viewer] = viewers();
+    viewer.loadManifest(manifest("m1"));
+    viewer.showCanvas("m1/c1");
+    expect(window.location.search).toBe("?page=1");
+    viewer.showCanvas("m1/c2");
+    expect(window.location.search).toBe("");
   });
 
   it("stops following the viewer after unmount", () => {

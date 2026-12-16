@@ -6,13 +6,13 @@ Records shown in the Mirador (IIIF) viewer can have many pages. To send someone 
 /archive/<id>?page=N
 ```
 
-For example, `https://<your-site>/archive/<id>?page=5` opens a record with the viewer on its fifth page. Without `page` the viewer opens on the first page, as usual.
+For example, `https://<your-site>/archive/<id>?page=5` opens a record with the viewer on its fifth page. Without `page` the viewer opens where it normally does: the first page, unless the manifest names a start page (IIIF `startCanvas` or `start`) or the site's Mirador settings set a `canvasId` or `canvasIndex`. This document calls that the record's *opening page*.
 
 ## What the page number means
 
 `N` is a **page number counting from 1**, in the order the pages appear in the viewer's thumbnail strip, which is the manifest's default order. It is not a canvas URI, a label printed on the page, or a folio number.
 
-- `?page=1` is the first page (the same as leaving it off).
+- `?page=1` is always the first page, even for a record whose opening page is another one.
 - `?page=12` is the twelfth image in the strip, even if that page is labelled "p. 10" or "f. 6r".
 - Leading zeros are fine: `?page=05` is page 5.
 
@@ -20,17 +20,17 @@ If the viewer is set to show two-page spreads (book view), it opens on the sprea
 
 ## Parameter name
 
-Only `page` is recognised, and the name is case sensitive. `pageID`, `pageid`, `Page` and other spellings are ignored, so a link using them opens on the first page.
+Only `page` is recognised, and the name is case sensitive. `pageID`, `pageid`, `Page` and other spellings are ignored, so a link using them opens on the record's opening page.
 
 ## When the page can't be used
 
-The viewer quietly opens on the first page, with no error message, when:
+The viewer quietly opens on the record's opening page, with no error message, when:
 
 - the value is not a positive whole number, e.g. `abc`, `1.5`, `-1`, `0` or empty
 - the record has fewer pages than requested, e.g. `?page=40` on a 12-page record
 - the record's manifest can't be loaded to find the page
 
-If a link opens on page 1 unexpectedly, check the parameter name and that the number is within the record's page count.
+If a link opens on the wrong page unexpectedly, check the parameter name and that the number is within the record's page count.
 
 ## Which records it works for
 
@@ -44,7 +44,7 @@ It has no effect on records shown in other viewers (audio, video, PDF, single im
 As the user moves through pages in the viewer (thumbnail strip, arrows or keyboard), the address bar updates to show the page they are on, so copying the URL shares that page:
 
 - Moving to page 4 of `/archive/<id>` changes the address to `/archive/<id>?page=4`.
-- Moving back to the first page removes the parameter: `/archive/<id>`.
+- Moving back to the opening page removes the parameter: `/archive/<id>`. For most records that is the first page. When the opening page is another one, moving to the first page writes `?page=1`, so the link still reopens the first page.
 - Other parameters in the address are kept.
 - In book view, the address names the first (left) page of the spread the user moves to.
 

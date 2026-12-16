@@ -3,6 +3,7 @@ import Mirador from "mirador";
 import ReactGA from "react-ga4";
 import {
   canvasIdForPage,
+  openingPage,
   pageForCanvasId,
   parseRequestedPage,
   searchWithPage
@@ -63,20 +64,20 @@ class MiradorViewer extends Component {
         enabled: false
       }
     };
-    if (
-      this.props.site.miradorOptions &&
-      this.props.site.miradorOptions.windowObjects
-    ) {
-      config.windows[0] = Object.assign(
-        config.windows[0],
-        this.props.site.miradorOptions.windowObjects
-      );
-    }
+    config.windows[0] = Object.assign(
+      config.windows[0],
+      this.siteWindowConfig()
+    );
     // A page requested in the URL wins over a site-configured canvasId.
     if (canvasId) {
       config.windows[0] = { ...config.windows[0], canvasId };
     }
     return config;
+  }
+
+  // Window settings from the site config, e.g. a canvasId to open on.
+  siteWindowConfig() {
+    return this.props.site.miradorOptions?.windowObjects ?? {};
   }
 
   componentDidUpdate(prevProps) {
@@ -104,10 +105,11 @@ class MiradorViewer extends Component {
   }
 
   // Open Mirador on the page requested by ?page=N.
-  // Only a page >= 2 needs the manifest, fetched first so page 1 never
-  // flashes; any failure falls back to opening on page 1. Each call starts a
-  // new init generation, so a fetch from an earlier init or before an
-  // unmount is discarded when it resolves.
+  // Without a valid ?page Mirador opens where it would by default. With one,
+  // even ?page=1 (the manifest may name another start canvas), the manifest
+  // is fetched first so the default page never flashes; any failure falls
+  // back to the default. Each call starts a new init generation, so a fetch
+  // from an earlier init or before an unmount is discarded when it resolves.
   async initWithRequestedPage() {
     this.initGeneration += 1;
     const generation = this.initGeneration;
@@ -115,7 +117,7 @@ class MiradorViewer extends Component {
     this.stopFollowingPage();
     const page = parseRequestedPage(window.location.search);
     let canvasId = null;
-    if (page >= 2) {
+    if (page !== null) {
       canvasId = await this.fetchCanvasIdForPage(page);
       // A newer init or an unmount happened while fetching: drop the result.
       if (generation !== this.initGeneration) return;
@@ -137,17 +139,20 @@ class MiradorViewer extends Component {
       lastCanvasId = canvasId;
       if (isFirstCanvas) return;
       const page = pageForCanvasId(manifest, canvasId);
-      if (page) this.recordPageChange(page);
+      if (page) this.recordPageChange(page, manifest);
     });
   }
 
-  // Show the page in the address bar and log the change in GA.
-  recordPageChange(page) {
+  // Show the page in the address bar and log the change in GA. ?page is
+  // left out only for the page Mirador would open on without it, so the URL
+  // always reopens the page shown.
+  recordPageChange(page, manifest) {
     const { pathname, search, hash } = window.location;
+    const defaultPage = openingPage(manifest, this.siteWindowConfig());
     window.history.replaceState(
       window.history.state,
       "",
-      pathname + searchWithPage(search, page) + hash
+      pathname + searchWithPage(search, page, defaultPage) + hash
     );
     ReactGA.event("iiif_page_change", {
       page_number: page,

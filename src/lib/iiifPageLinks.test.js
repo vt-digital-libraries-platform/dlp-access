@@ -1,5 +1,6 @@
 import {
   canvasIdForPage,
+  openingPage,
   pageForCanvasId,
   parseRequestedPage,
   searchWithPage
@@ -10,27 +11,31 @@ describe("parseRequestedPage", () => {
     expect(parseRequestedPage("?page=5")).toBe(5);
   });
 
-  it("defaults to page 1 when no page parameter is present", () => {
-    expect(parseRequestedPage("")).toBe(1);
-    expect(parseRequestedPage("?foo=bar")).toBe(1);
+  it("reads page 1 as a request, not as no page", () => {
+    expect(parseRequestedPage("?page=1")).toBe(1);
+  });
+
+  it("gives null when no page parameter is present", () => {
+    expect(parseRequestedPage("")).toBeNull();
+    expect(parseRequestedPage("?foo=bar")).toBeNull();
   });
 
   it.each(["abc", "0", "-1", "1.5", "", "2abc", " "])(
-    "falls back to page 1 for invalid value %p",
+    "gives null for invalid value %p",
     (value) => {
-      expect(parseRequestedPage(`?page=${value}`)).toBe(1);
+      expect(parseRequestedPage(`?page=${value}`)).toBeNull();
     }
   );
 
   it("ignores pageID and pageid", () => {
-    expect(parseRequestedPage("?pageID=3")).toBe(1);
-    expect(parseRequestedPage("?pageid=3")).toBe(1);
+    expect(parseRequestedPage("?pageID=3")).toBeNull();
+    expect(parseRequestedPage("?pageid=3")).toBeNull();
     expect(parseRequestedPage("?pageID=3&page=2")).toBe(2);
   });
 
   it("is case sensitive", () => {
-    expect(parseRequestedPage("?Page=2")).toBe(1);
-    expect(parseRequestedPage("?PAGE=2")).toBe(1);
+    expect(parseRequestedPage("?Page=2")).toBeNull();
+    expect(parseRequestedPage("?PAGE=2")).toBeNull();
   });
 });
 
@@ -130,6 +135,14 @@ describe("searchWithPage", () => {
     expect(searchWithPage("?page=3", 1)).toBe("");
   });
 
+  it("writes page 1 when the viewer opens on another page by default", () => {
+    expect(searchWithPage("?page=3", 1, 2)).toBe("?page=1");
+  });
+
+  it("removes the page parameter for the page the viewer opens on", () => {
+    expect(searchWithPage("?page=1", 2, 2)).toBe("");
+  });
+
   it("leaves pageID and pageid alone, as unrelated parameters", () => {
     expect(searchWithPage("?pageID=2", 3)).toBe("?pageID=2&page=3");
     expect(searchWithPage("?pageid=2", 1)).toBe("?pageid=2");
@@ -140,5 +153,63 @@ describe("searchWithPage", () => {
       "?foo=bar&q=a+b&page=5"
     );
     expect(searchWithPage("?foo=bar&page=2", 1)).toBe("?foo=bar");
+  });
+});
+
+describe("openingPage", () => {
+  const withV2Start = (startCanvas) => ({
+    ...v2Manifest,
+    sequences: [{ ...v2Manifest.sequences[0], startCanvas }]
+  });
+
+  it("is page 1 when nothing names a start", () => {
+    expect(openingPage(v2Manifest)).toBe(1);
+    expect(openingPage(v3Manifest, {})).toBe(1);
+  });
+
+  it("follows a IIIF v2 sequence's startCanvas", () => {
+    expect(
+      openingPage(withV2Start("https://example.org/iiif/book/canvas/p3"))
+    ).toBe(3);
+  });
+
+  it("follows a IIIF v3 start canvas or specific resource", () => {
+    const canvas2 = "https://example.org/iiif/v3book/canvas/2";
+    expect(
+      openingPage({ ...v3Manifest, start: { id: canvas2, type: "Canvas" } })
+    ).toBe(2);
+    expect(
+      openingPage({
+        ...v3Manifest,
+        start: { type: "SpecificResource", source: canvas2 }
+      })
+    ).toBe(2);
+  });
+
+  it("ignores a start canvas the manifest doesn't have", () => {
+    expect(openingPage(withV2Start("https://example.org/other"))).toBe(1);
+  });
+
+  it("puts a configured canvasId before the manifest's start", () => {
+    const manifest = withV2Start("https://example.org/iiif/book/canvas/p3");
+    expect(
+      openingPage(manifest, {
+        canvasId: "https://example.org/iiif/book/canvas/p2"
+      })
+    ).toBe(2);
+  });
+
+  it("puts the manifest's start before a configured canvasIndex", () => {
+    const manifest = withV2Start("https://example.org/iiif/book/canvas/p3");
+    expect(openingPage(manifest, { canvasIndex: 1 })).toBe(3);
+    expect(openingPage(v2Manifest, { canvasIndex: 1 })).toBe(2);
+  });
+
+  it("ignores a configured canvasIndex beyond the canvases", () => {
+    expect(openingPage(v2Manifest, { canvasIndex: 9 })).toBe(1);
+  });
+
+  it("is page 1 for a missing manifest", () => {
+    expect(openingPage(null)).toBe(1);
   });
 });

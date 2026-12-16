@@ -21,7 +21,7 @@ Decisions (settled 2026-12-12):
 
 **Status:** done in code; the Cypress spec is written but not yet run (no local dev server/backend). `MiradorViewer.test.js` drives a fake Mirador store, so whether real Mirador's state (one window, `windows[id].canvasId`, `manifests[id].json`) and its book-view `canvasId` behave as assumed is unconfirmed in a browser.
 
-**Known gap:** on a site whose Mirador `windowObjects` sets a `canvasId`, returning to page 1 removes `page`, so a reload opens the site's configured canvas rather than page 1. No current site sets one.
+**Opening page:** `page` is removed only for the page Mirador opens on without it: the site `windowObjects` `canvasId`, else the manifest's start canvas (`startCanvas` / `start`), else `windowObjects` `canvasIndex`, else page 1. When that is not page 1, returning to page 1 writes `page=1`, so the URL always reopens the page shown.
 
 - [x] Paging in Mirador updates `?page` in the address bar without adding history entries
 - [x] Reloading the updated URL opens the same page
