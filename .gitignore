@@ -29,7 +29,7 @@ yarn-debug.log*
 yarn-error.log*
 
 
-docs/tickets*
+docs/tickets/*
 
 # Generated files
 # schema.js is auto-generated from amplify/backend/api/vtdlp/schema.graphql by scripts/generate-schema-js.js
