@@ -47,3 +47,7 @@ Rules:
 8. Remove any notes from submitted files, only include metadata field values.
 9. Refer to the metadata fields [wiki](https://github.com/VTUL/dlp-access/wiki/VTDLP-Metadata-Elements) for available fields, data types, and usage guidance: [URL]
 10. Use the attached example files for syntax examples of single value, multi value, and Boolean field types.
+
+**Linking to a page of a record:**
+
+To link to a specific page of a multi-page IIIF record, see [Linking to a specific page of a IIIF record](iiif-page-links.md).

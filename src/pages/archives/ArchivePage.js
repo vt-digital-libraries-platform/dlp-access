@@ -21,12 +21,15 @@ import {
   getTopLevelParentForCollection
 } from "../../lib/fetchTools";
 import { buildRichSchema } from "../../lib/richSchemaTools";
+import {
+  archivePageviewGATracker,
+  buildArchiveSchemaUrls
+} from "../../lib/archiveHelpers";
 import { searchArchives } from "../../graphql/queries";
 import RelatedItems from "../../components/RelatedItems";
 import { Thumbnail } from "../../components/Thumbnail";
 import MtlElement from "../../components/MtlElement";
 import X3DElement from "../../components/X3DElement";
-import ReactGA from "react-ga4";
 import CollapsibleCard from "../../components/CollapsibleCards";
 
 import "../../css/ArchivePage.scss";
@@ -49,12 +52,21 @@ class ArchivePage extends Component {
       languages: null,
       isError: false
     };
+    this.trackPageview = archivePageviewGATracker();
   }
 
   componentDidUpdate(prevProps) {
     if (this.props.customKey !== prevProps.customKey) {
       this.getArchive(this.props.customKey);
     }
+    this.sendPageviewOnce();
+  }
+
+  // Log one GA pageview per record, once the page can show it; re-renders
+  // (related-items paging, search input, IIIF paging) send nothing.
+  sendPageviewOnce() {
+    const { item, languages, collectionCustomKey } = this.state;
+    if (item && languages && collectionCustomKey) this.trackPageview(item);
   }
 
   componentDidMount() {
@@ -243,18 +255,16 @@ class ArchivePage extends Component {
 
   buildArchiveSchema(item) {
     let info = {};
-    let collectionURL = window.location.href.replace("archive", "collection");
-    let collectionNoid = this.state.collectionCustomKey.replace(
-      "ark:/53696/",
-      ""
+    const { url, collectionURL } = buildArchiveSchemaUrls(
+      window.location,
+      this.state.collectionCustomKey
     );
 
-    info["collectionURL"] =
-      collectionURL.substring(0, collectionURL.length - 8) + collectionNoid;
+    info["collectionURL"] = collectionURL;
     info["datePublished"] = item.create_date;
     info["description"] = item.description;
     info["title"] = item.title;
-    info["url"] = window.location.href;
+    info["url"] = url;
 
     return info;
   }
@@ -419,12 +429,6 @@ class ArchivePage extends Component {
       this.state.item &&
       this.state.collectionCustomKey
     ) {
-      // log archive identifier in ga
-      ReactGA.send({
-        hitType: "pageview",
-        page: window.location.href,
-        title: this.state.item.identifier
-      });
       return (
         <>
           <SiteTitle
