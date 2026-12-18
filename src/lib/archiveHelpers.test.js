@@ -1,7 +1,7 @@
 import ReactGA from "react-ga4";
 import {
   archivePageUrl,
-  archivePageviewTracker,
+  archivePageviewGATracker,
   buildArchiveSchemaUrls
 } from "./archiveHelpers";
 
@@ -54,7 +54,7 @@ describe("buildArchiveSchemaUrls", () => {
   });
 });
 
-describe("archivePageviewTracker", () => {
+describe("archivePageviewGATracker", () => {
   beforeEach(() => {
     ReactGA.send.mockClear();
     window.history.replaceState({}, "", "/archive/abc?page=3#top");
@@ -65,7 +65,7 @@ describe("archivePageviewTracker", () => {
   });
 
   it("sends the record's URL without ?page", () => {
-    archivePageviewTracker()({ identifier: "Ms1988-001" });
+    archivePageviewGATracker()({ identifier: "Ms1988-001" });
     const url = `${window.location.origin}/archive/abc`;
     expect(ReactGA.send.mock.calls).toEqual([
       [{ hitType: "pageview", page: url, location: url, title: "Ms1988-001" }]
@@ -73,7 +73,7 @@ describe("archivePageviewTracker", () => {
   });
 
   it("sends one pageview per record, however often it is called", () => {
-    const track = archivePageviewTracker();
+    const track = archivePageviewGATracker();
     const first = { identifier: "Ms1988-001" };
     track(first);
     window.history.replaceState({}, "", "/archive/abc?page=4");
@@ -85,7 +85,7 @@ describe("archivePageviewTracker", () => {
   });
 
   it("sends nothing before a record has loaded", () => {
-    archivePageviewTracker()(null);
+    archivePageviewGATracker()(null);
     expect(ReactGA.send).not.toHaveBeenCalled();
   });
 });

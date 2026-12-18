@@ -22,7 +22,7 @@ export function buildArchiveSchemaUrls(location, collectionCustomKey) {
 // Repeat calls for the same record send nothing, and the URL is sent
 // without its query string, so the ?page the IIIF viewer writes as the user
 // pages through a record never adds or splits the record's pageviews.
-export function archivePageviewTracker() {
+export function archivePageviewGATracker() {
   let lastItem = null;
   return (item) => {
     if (!item || item === lastItem) return;

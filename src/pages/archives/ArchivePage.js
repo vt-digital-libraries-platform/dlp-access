@@ -22,7 +22,7 @@ import {
 } from "../../lib/fetchTools";
 import { buildRichSchema } from "../../lib/richSchemaTools";
 import {
-  archivePageviewTracker,
+  archivePageviewGATracker,
   buildArchiveSchemaUrls
 } from "../../lib/archiveHelpers";
 import { searchArchives } from "../../graphql/queries";
@@ -52,7 +52,7 @@ class ArchivePage extends Component {
       languages: null,
       isError: false
     };
-    this.trackPageview = archivePageviewTracker();
+    this.trackPageview = archivePageviewGATracker();
   }
 
   componentDidUpdate(prevProps) {
