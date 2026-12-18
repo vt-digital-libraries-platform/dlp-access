@@ -21,8 +21,10 @@ import {
   getTopLevelParentForCollection
 } from "../../lib/fetchTools";
 import { buildRichSchema } from "../../lib/richSchemaTools";
-import { buildArchiveSchemaUrls } from "../../lib/archiveUrls";
-import { archivePageviewTracker } from "../../lib/archivePageviews";
+import {
+  archivePageviewTracker,
+  buildArchiveSchemaUrls
+} from "../../lib/archiveHelpers";
 import { searchArchives } from "../../graphql/queries";
 import RelatedItems from "../../components/RelatedItems";
 import { Thumbnail } from "../../components/Thumbnail";
